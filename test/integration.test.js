@@ -49,8 +49,6 @@ async function runCli(args, cwd, options = {}) {
             reject: false,
             env: {
                 ...process.env,
-                // Disable editor opening in tests
-                WT_EDITOR: 'none',
             },
         });
         return {
@@ -97,7 +95,7 @@ describe('Path Resolution', () => {
         await execa('git', ['checkout', 'main'], { cwd: ctx.repoDir });
         // The CLI should create worktree with sanitized name
         const worktreePath = join(ctx.testDir, 'worktree-test');
-        const result = await runCli(['new', 'feature/test-branch', '--path', worktreePath, '--editor', 'none'], ctx.repoDir);
+        const result = await runCli(['new', 'feature/test-branch', '--path', worktreePath], ctx.repoDir);
         // Check worktree was created
         const worktreeExists = await stat(worktreePath).then(() => true).catch(() => false);
         expect(worktreeExists).toBe(true);
@@ -129,7 +127,7 @@ describe('wt new', () => {
     });
     it('should create a new worktree for a new branch', async () => {
         const worktreePath = join(ctx.testDir, 'new-feature');
-        const result = await runCli(['new', 'feature/new-feature', '--path', worktreePath, '--editor', 'none'], ctx.repoDir);
+        const result = await runCli(['new', 'feature/new-feature', '--path', worktreePath], ctx.repoDir);
         expect(result.exitCode).toBe(0);
         // Verify worktree was created
         const worktreeExists = await stat(worktreePath).then(() => true).catch(() => false);
@@ -148,9 +146,9 @@ describe('wt new', () => {
     it('should reuse existing worktree directory', async () => {
         const worktreePath = join(ctx.testDir, 'existing-feature');
         // Create first worktree
-        await runCli(['new', 'feature/existing', '--path', worktreePath, '--editor', 'none'], ctx.repoDir);
+        await runCli(['new', 'feature/existing', '--path', worktreePath], ctx.repoDir);
         // Try to create again with same path
-        const result = await runCli(['new', 'feature/existing', '--path', worktreePath, '--editor', 'none'], ctx.repoDir);
+        const result = await runCli(['new', 'feature/existing', '--path', worktreePath], ctx.repoDir);
         expect(result.exitCode).toBe(0);
         expect(result.stdout).toContain('existing worktree');
         // Cleanup
@@ -168,7 +166,7 @@ describe('wt remove', () => {
     it('should remove an existing worktree by path', async () => {
         const worktreePath = join(ctx.testDir, 'to-remove');
         // Create worktree
-        await runCli(['new', 'feature/to-remove', '--path', worktreePath, '--editor', 'none'], ctx.repoDir);
+        await runCli(['new', 'feature/to-remove', '--path', worktreePath], ctx.repoDir);
         // Remove it with force flag (to skip confirmation)
         const result = await runCli(['remove', worktreePath, '--force'], ctx.repoDir);
         expect(result.exitCode).toBe(0);
@@ -216,7 +214,7 @@ describe('Atomic Operations', () => {
     it('should rollback on failure', async () => {
         const worktreePath = join(ctx.testDir, 'rollback-test');
         // Create worktree with an install command that will fail
-        const result = await runCli(['new', 'feature/rollback', '--path', worktreePath, '--editor', 'none', '--install', 'nonexistent-package-manager-xyz'], ctx.repoDir);
+        const result = await runCli(['new', 'feature/rollback', '--path', worktreePath, '--install', 'nonexistent-package-manager-xyz'], ctx.repoDir);
         // The command should fail due to the invalid package manager
         expect(result.exitCode).toBe(1);
         // The worktree should be rolled back (removed)
@@ -240,7 +238,7 @@ describe('Branch Name Validation', () => {
             'branch.lock',
         ];
         for (const name of invalidNames) {
-            const result = await runCli(['new', name, '--editor', 'none'], ctx.repoDir);
+            const result = await runCli(['new', name], ctx.repoDir);
             expect(result.exitCode).toBe(1);
         }
     });
@@ -257,8 +255,8 @@ describe('WorktreeInfo Parsing', () => {
         // Create a few worktrees
         const wt1 = join(ctx.testDir, 'wt1');
         const wt2 = join(ctx.testDir, 'wt2');
-        await runCli(['new', 'branch-1', '--path', wt1, '--editor', 'none'], ctx.repoDir);
-        await runCli(['new', 'branch-2', '--path', wt2, '--editor', 'none'], ctx.repoDir);
+        await runCli(['new', 'branch-1', '--path', wt1], ctx.repoDir);
+        await runCli(['new', 'branch-2', '--path', wt2], ctx.repoDir);
         // List should show all worktrees
         const result = await runCli(['list'], ctx.repoDir);
         expect(result.stdout).toContain('branch-1');
@@ -271,7 +269,7 @@ describe('WorktreeInfo Parsing', () => {
     it('should handle locked worktrees', async () => {
         const wtPath = join(ctx.testDir, 'locked-wt');
         // Create and lock a worktree
-        await runCli(['new', 'locked-branch', '--path', wtPath, '--editor', 'none'], ctx.repoDir);
+        await runCli(['new', 'locked-branch', '--path', wtPath], ctx.repoDir);
         await execa('git', ['worktree', 'lock', wtPath], { cwd: ctx.repoDir });
         // List should show locked status
         const result = await runCli(['list'], ctx.repoDir);

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { Command } from "commander";
+import { Command, Option } from "commander";
 import chalk from "chalk";
 import fs from "fs";
 import path from "path";
@@ -28,9 +28,14 @@ const packageJson = JSON.parse(
 
 const program = new Command();
 
+// wt no longer opens an editor. The flag is still accepted and ignored so
+// scripts written for older versions (`wt new <branch> -e none`) keep working.
+const ignoredEditorOption = () =>
+  new Option("-e, --editor <editor>").hideHelp();
+
 program
   .name("wt")
-  .description("Manage git worktrees and open them in your editor.")
+  .description("Manage git worktrees.")
   .version(packageJson.version);
 
 program
@@ -46,17 +51,14 @@ program
     "-i, --install <packageManager>",
     "Package manager to use for installing dependencies (npm, pnpm, bun, etc.)"
   )
-  .option(
-    "-e, --editor <editor>",
-    "Editor to use for opening the worktree (e.g., code, webstorm, windsurf, etc.)"
-  )
+  .addOption(ignoredEditorOption())
   .option(
     "-t, --trust",
     "Trust and run setup commands without confirmation (for CI environments)",
     false
   )
   .description(
-    "Create a new worktree for the specified branch, run setup scripts from worktrees.json if present, install dependencies if specified, and open in editor."
+    "Create a new worktree for the specified branch, run setup scripts from worktrees.json if present, and install dependencies if specified."
   )
   .action(newWorktreeHandler);
 
@@ -132,10 +134,7 @@ program
     "-i, --install <packageManager>",
     "Package manager to use for installing dependencies (npm, pnpm, bun, etc.)"
   )
-  .option(
-    "-e, --editor <editor>",
-    "Editor to use for opening the worktree (overrides default editor)"
-  )
+  .addOption(ignoredEditorOption())
   .option(
     "-s, --setup",
     "Run setup scripts from worktrees.json or .cursor/worktrees.json"
@@ -155,11 +154,8 @@ program
     "[target]",
     "Worktree to open: a path, branch name, worktree folder name, PR/MR number (#123 or 123), or a PR/MR URL"
   )
-  .option(
-    "-e, --editor <editor>",
-    "Editor to use for opening the worktree (overrides default editor)"
-  )
-  .description("Open an existing worktree in the editor.")
+  .addOption(ignoredEditorOption())
+  .description("Resolve an existing worktree, focus it in herdr, and print its path.")
   .action(openWorktreeHandler);
 
 program
@@ -190,10 +186,7 @@ program
     "-i, --install <packageManager>",
     "Package manager to use for installing dependencies (npm, pnpm, bun, etc.)"
   )
-  .option(
-    "-e, --editor <editor>",
-    "Editor to use for opening the worktree (overrides default editor)"
-  )
+  .addOption(ignoredEditorOption())
   .description(
     "Extract an existing branch as a new worktree. If no branch is specified, extracts the current branch."
   )
@@ -217,15 +210,6 @@ program
   .addCommand(
     new Command("set")
       .description("Set a configuration value.")
-      .addCommand(
-        new Command("editor")
-          .argument(
-            "<editorName>",
-            "Name of the editor command (e.g., code, cursor, webstorm)"
-          )
-          .description("Set the default editor to open worktrees in.")
-          .action((editorName) => configHandler("set", "editor", editorName))
-      )
       .addCommand(
         new Command("provider")
           .argument(
@@ -258,11 +242,6 @@ program
     new Command("get")
       .description("Get a configuration value.")
       .addCommand(
-        new Command("editor")
-          .description("Get the currently configured default editor.")
-          .action(() => configHandler("get", "editor"))
-      )
-      .addCommand(
         new Command("provider")
           .description("Get the currently configured git provider.")
           .action(() => configHandler("get", "provider"))
@@ -285,11 +264,6 @@ program
         new Command("worktreepath")
           .description("Clear the default worktree directory (revert to sibling behavior).")
           .action(() => configHandler("clear", "worktreepath"))
-      )
-      .addCommand(
-        new Command("editor")
-          .description("Clear the default editor (revert to $VISUAL/$EDITOR, then cursor).")
-          .action(() => configHandler("clear", "editor"))
       )
   )
   .addCommand(

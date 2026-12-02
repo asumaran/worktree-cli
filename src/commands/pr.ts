@@ -2,7 +2,7 @@ import { execa } from "execa";
 import chalk from "chalk";
 import { stat } from "node:fs/promises";
 import { resolve, join } from "node:path";
-import { getDefaultEditor, shouldSkipEditor, getGitProvider, parseEditorCommand } from "../config.js";
+import { getGitProvider } from "../config.js";
 import {
     isWorktreeClean,
     isMainRepoBare,
@@ -63,7 +63,7 @@ async function fetchPRBranch(prNumber: string, localBranchName: string, provider
 
 export async function prWorktreeHandler(
     prNumber?: string,
-    options: { path?: string; install?: string; editor?: string; setup?: boolean; trust?: boolean } = {}
+    options: { path?: string; install?: string; setup?: boolean; trust?: boolean } = {}
 ) {
     let stashHash: string | null = null;
     let unregisterShutdown: (() => void) | null = null;
@@ -235,23 +235,6 @@ export async function prWorktreeHandler(
         // no-op without herdr). Mirrors `wt new`/`wt open` so the sidebar stays
         // in sync and the worktree gains focus.
         await openInHerdr(resolvedPath);
-
-        // 13. Open in editor
-        const configuredEditor = getDefaultEditor();
-        const editorCommand = options.editor || configuredEditor;
-
-        if (shouldSkipEditor(editorCommand)) {
-            console.log(chalk.gray(`Editor set to 'none', skipping editor open.`));
-        } else {
-            console.log(chalk.blue(`Opening ${resolvedPath} in ${editorCommand}...`));
-            try {
-                const { command, args } = parseEditorCommand(editorCommand);
-                await execa(command, [...args, resolvedPath], { stdio: "ignore", detached: true });
-            } catch (editorError) {
-                console.error(chalk.red(`Failed to open editor "${editorCommand}". Please ensure it's installed and in your PATH.`));
-                console.warn(chalk.yellow(`Worktree is ready at ${resolvedPath}. You can open it manually.`));
-            }
-        }
 
         console.log(chalk.green(`Worktree for ${requestType} #${prNumber} (${prBranchName}) ${worktreeCreated ? "created" : "found"} at ${resolvedPath}.`));
         if (worktreeCreated && options.install) {

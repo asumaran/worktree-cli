@@ -2,7 +2,6 @@ import { execa } from "execa";
 import chalk from "chalk";
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
-import { getDefaultEditor, shouldSkipEditor, parseEditorCommand } from "../config.js";
 import {
     isWorktreeClean,
     isMainRepoBare,
@@ -16,8 +15,6 @@ import { onShutdown } from "./shutdown.js";
  * Options for the worktree workflow
  */
 export interface WorkflowOptions {
-    /** Custom editor to use instead of configured default */
-    editor?: string;
     /** Skip the dirty state check entirely */
     skipDirtyCheck?: boolean;
     /** Custom message for the dirty state prompt */
@@ -53,7 +50,6 @@ export interface WorkflowResult<T> {
  * - Git repository validation
  * - Bare repository detection
  * - Dirty state handling (stash/restore)
- * - Editor opening
  * - SIGINT cleanup
  *
  * This reduces code duplication across commands like `new`, `setup`, `extract`, and `pr`.
@@ -64,29 +60,21 @@ export interface WorkflowResult<T> {
  *     const path = await createMyWorktree(branch);
  *     return path;
  *   },
- *   openInEditor: true,
  *   options: { stashPrefix: 'wt-new' }
  * });
  */
 export async function executeWorkflow<T>(config: {
     /** The main operation to perform, receives context */
     operation: (context: WorkflowContext) => Promise<T>;
-    /** Function to get the path to open in editor (receives operation result) */
-    getEditorPath?: (result: T) => string | null;
-    /** Whether to open the result in an editor */
-    openInEditor?: boolean;
     /** Workflow options */
     options?: WorkflowOptions;
 }): Promise<WorkflowResult<T>> {
     const {
         operation,
-        getEditorPath,
-        openInEditor = true,
         options = {},
     } = config;
 
     const {
-        editor: customEditor,
         skipDirtyCheck = false,
         dirtyStateMessage = "Your main worktree has uncommitted changes.",
         stashPrefix = "wt-workflow",
@@ -155,14 +143,6 @@ export async function executeWorkflow<T>(config: {
         // 4. Execute the main operation
         const result = await operation(context);
 
-        // 5. Open in editor if requested
-        if (openInEditor && getEditorPath) {
-            const editorPath = getEditorPath(result);
-            if (editorPath) {
-                await openPathInEditor(editorPath, customEditor);
-            }
-        }
-
         return { result, wasStashed };
 
     } catch (error) {
@@ -180,37 +160,6 @@ export async function executeWorkflow<T>(config: {
                 console.log(chalk.green("Changes restored successfully."));
             }
         }
-    }
-}
-
-/**
- * Open a path in the configured or specified editor
- *
- * @param path - Path to open
- * @param customEditor - Optional custom editor command
- */
-export async function openPathInEditor(
-    path: string,
-    customEditor?: string
-): Promise<void> {
-    const configuredEditor = getDefaultEditor();
-    const editorCommand = customEditor || configuredEditor;
-
-    if (shouldSkipEditor(editorCommand)) {
-        console.log(chalk.gray(`Editor set to 'none', skipping editor open.`));
-        return;
-    }
-
-    console.log(chalk.blue(`Opening ${path} in ${editorCommand}...`));
-
-    try {
-        const { command, args } = parseEditorCommand(editorCommand);
-        await execa(command, [...args, path], { stdio: "inherit" });
-    } catch (editorError) {
-        console.error(
-            chalk.red(`Failed to open editor "${editorCommand}". Please ensure it's installed and in your PATH.`)
-        );
-        console.warn(chalk.yellow(`Continuing without opening editor.`));
     }
 }
 

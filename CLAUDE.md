@@ -4,8 +4,8 @@ Guidance for working in this repository.
 
 ## What this is
 
-`wt` (`@asumaran/worktree`) is a CLI for managing Git worktrees and opening them
-in an editor. It is a fork of `@johnlindquist/worktree` with extra features and
+`wt` (`@asumaran/worktree`) is a CLI for managing Git worktrees. It never opens
+an editor. It is a fork of `@johnlindquist/worktree` with extra features and
 fixes. Distributed as a prebuilt tarball attached to each GitHub Release (no npm
 registry); installed globally with `pnpm add -g <release-tarball-url>`.
 
@@ -25,7 +25,7 @@ registry); installed globally with `pnpm add -g <release-tarball-url>`.
   `pr.ts` (PR/MR reference parsing + repo-ownership validation, shared by
   `open`/`pr`), `herdr.ts`, `tui.ts`, `workflow.ts`, `setup.ts`, `shutdown.ts`,
   `spinner.ts`.
-- `src/config.ts` — `conf`-backed settings (editor, provider, worktreepath,
+- `src/config.ts` — `conf`-backed settings (provider, worktreepath,
   herdr).
 - `build/` is **not committed**; it is produced by `tsc` locally and in CI.
 
@@ -103,8 +103,7 @@ adding a subcommand that takes a worktree/branch argument, add it to both
 - Vitest, `test/**/*.test.ts`. Integration tests run the **built** CLI
   (`build/index.js`) against a real temp git repo, so `pretest` builds first.
 - Isolate state in tests: set `WT_CONFIG_DIR` to a temp dir (config store),
-  `WT_DISABLE_HERDR=1`, and `WT_EDITOR=none` (the last one is honored by
-  `getDefaultEditor` so tests never launch a real editor). Init repos with
+  and `WT_DISABLE_HERDR=1`. Init repos with
   `git init -b main` and
   `git config commit.gpgsign false` (tests must not depend on the user's signing
   agent). On macOS temp paths are symlinked (`/var` → `/private/var`); compare

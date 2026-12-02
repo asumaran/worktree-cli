@@ -1,6 +1,6 @@
 # @asumaran/worktree
 
-A CLI tool for managing Git worktrees and opening them in your editor of choice.
+A CLI tool for managing Git worktrees.
 
 > This is a fork of [@johnlindquist/worktree](https://github.com/johnlindquist/worktree-cli) with additional features and fixes.
 
@@ -88,7 +88,6 @@ Options:
 - `-p, --path <path>`: Specify a custom path for the worktree
 - `-c, --checkout`: Create new branch if it doesn't exist and checkout automatically
 - `-i, --install <packageManager>`: Package manager to use for installing dependencies (npm, pnpm, bun, etc.)
-- `-e, --editor <editor>`: Editor to use for opening the worktree (overrides default editor)
 - `-t, --trust`: Trust and run setup commands without confirmation (for CI environments)
 
 Example:
@@ -97,7 +96,6 @@ wt new feature/login
 wt new feature/chat --checkout
 wt new feature/auth -p ./auth-worktree
 wt new feature/deps -i pnpm
-wt new feature/vscode -e code
 ```
 
 **Dirty Worktree Handling**: If your main worktree has uncommitted changes, you'll be prompted with options:
@@ -163,7 +161,6 @@ The tool automatically detects whether you're working with a GitHub or GitLab re
 Options:
 - `-p, --path <path>`: Specify a custom path for the worktree (defaults to `<repoName>-<branchName>`)
 - `-i, --install <packageManager>`: Package manager to use for installing dependencies (npm, pnpm, bun, etc.)
-- `-e, --editor <editor>`: Editor to use for opening the worktree (overrides default editor)
 - `-s, --setup`: Run setup scripts from `worktrees.json` or `.cursor/worktrees.json`
 
 Example:
@@ -176,8 +173,8 @@ wt pr 123
 wt pr "#123"
 wt pr https://github.com/owner/repo/pull/123
 
-# Create worktree for GitLab MR #456 with deps and editor
-wt pr 456 -i pnpm -e code
+# Create worktree for GitLab MR #456 and install dependencies
+wt pr 456 -i pnpm
 
 # Create worktree and run setup scripts
 wt pr 123 --setup
@@ -192,7 +189,8 @@ wt pr 123 --setup
 wt open [target]
 ```
 
-Opens an **existing** worktree in the editor. It never creates or fetches
+Resolves an **existing** worktree, focuses it in herdr when the integration is
+enabled, and prints its path. It never creates or fetches
 anything (use `wt new` or `wt pr` for that). The `target` is resolved, in order,
 as:
 
@@ -407,50 +405,6 @@ Pair the zsh completion with a fuzzy menu such as
 interactively; fzf-tab matches against the whole row, so you can filter by
 either the folder or the branch.
 
-### Configure Default Editor
-
-When no editor is explicitly configured, `wt` uses your system editor: it reads
-`$VISUAL`, then `$EDITOR`, and only falls back to `cursor` when neither is set.
-Wait flags (`--wait`/`-w`) are stripped from `$VISUAL`/`$EDITOR` values, since
-`wt` opens a whole worktree and should not block until you close the editor.
-
-You can still pin a specific editor in the config, which takes precedence over
-`$VISUAL`/`$EDITOR`:
-
-```bash
-# Set default editor
-wt config set editor <editorName>
-
-# Examples:
-wt config set editor code     # Use VS Code
-wt config set editor webstorm # Use WebStorm
-wt config set editor cursor   # Use Cursor
-wt config set editor none     # Skip opening editor entirely
-
-# Get current default editor (shows the resolved value)
-wt config get editor
-
-# Clear the stored editor (revert to $VISUAL/$EDITOR resolution)
-wt config clear editor
-
-# Show config file location
-wt config path
-```
-
-The default editor will be used when creating new worktrees unless overridden with the `-e` flag.
-
-Setting the editor to `none` will skip opening any editor after creating a worktree, which is useful for CI/CD pipelines or scripts.
-
-You can also override the editor for a single invocation without touching the
-config by setting the `WT_EDITOR` environment variable (it takes precedence over
-the stored editor, mirroring `WT_DISABLE_HERDR`). Setting `WT_EDITOR=none` skips
-the editor entirely, which is handy in CI and tests:
-
-```bash
-WT_EDITOR=code wt open feature/login   # open in VS Code just this once
-WT_EDITOR=none wt new feature/ci-build # create without launching an editor
-```
-
 ### Configure Git Provider
 
 You can manually set the git provider for `wt pr` if auto-detection doesn't work:
@@ -628,7 +582,6 @@ All worktree creation operations are atomic with automatic rollback on failure:
 
 - Git
 - Node.js
-- An editor installed and available in PATH (defaults to `$VISUAL`/`$EDITOR`, then Cursor; can be set to `none` to skip)
 - **For `wt pr` command:** GitHub CLI (`gh`) or GitLab CLI (`glab`) installed and authenticated
 
 ## Development

@@ -1,7 +1,6 @@
 import { execa } from "execa";
 import chalk from "chalk";
 import { stat } from "node:fs/promises";
-import { getDefaultEditor, shouldSkipEditor, parseEditorCommand } from "../config.js";
 import {
     isWorktreeClean,
     isMainRepoBare,
@@ -20,7 +19,7 @@ import { openWorktreeHandler } from "./open.js";
 
 export async function newWorktreeHandler(
     branchName?: string,
-    options: { path?: string; checkout?: boolean; install?: string; editor?: string; stash?: boolean; trust?: boolean } = {}
+    options: { path?: string; checkout?: boolean; install?: string; stash?: boolean; trust?: boolean } = {}
 ) {
     let stashHash: string | null = null;
     let unregisterShutdown: (() => void) | null = null;
@@ -67,7 +66,7 @@ export async function newWorktreeHandler(
         // single place instead of being duplicated here.
         if (directoryExists) {
             console.log(chalk.yellow(`Worktree already exists at: ${resolvedPath}`));
-            await openWorktreeHandler(resolvedPath, { editor: options.editor });
+            await openWorktreeHandler(resolvedPath);
             return;
         }
 
@@ -153,23 +152,6 @@ export async function newWorktreeHandler(
         // 7. Register/focus the worktree in herdr's sidebar (best-effort,
         // no-op without herdr).
         await openInHerdr(resolvedPath);
-
-        // 8. Open in the specified editor (or use configured default)
-        const configuredEditor = getDefaultEditor();
-        const editorCommand = options.editor || configuredEditor;
-
-        if (shouldSkipEditor(editorCommand)) {
-            console.log(chalk.gray(`Editor set to 'none', skipping editor open.`));
-        } else {
-            console.log(chalk.blue(`Opening ${resolvedPath} in ${editorCommand}...`));
-            try {
-                const { command, args } = parseEditorCommand(editorCommand);
-                await execa(command, [...args, resolvedPath], { stdio: "inherit" });
-            } catch (editorError) {
-                console.error(chalk.red(`Failed to open editor "${editorCommand}". Please ensure it's installed and in your PATH.`));
-                console.warn(chalk.yellow(`Continuing without opening editor.`));
-            }
-        }
 
         console.log(chalk.green(`Worktree created at ${resolvedPath}.`));
         if (options.install) {

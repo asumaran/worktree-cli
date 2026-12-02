@@ -2,7 +2,6 @@ import { execa } from "execa";
 import chalk from "chalk";
 import { stat } from "node:fs/promises";
 import { resolve } from "node:path";
-import { getDefaultEditor, shouldSkipEditor, parseEditorCommand } from "../config.js";
 import { findWorktreeByBranch, findWorktreeByPath, findWorktreeByFolderName, localBranchExists, WorktreeInfo } from "../utils/git.js";
 import { selectWorktree } from "../utils/tui.js";
 import { openInHerdr } from "../utils/herdr.js";
@@ -94,8 +93,7 @@ async function resolvePrTarget(prRef: PrReference): Promise<WorktreeInfo> {
 }
 
 export async function openWorktreeHandler(
-    pathOrBranch: string = "",
-    options: { editor?: string }
+    pathOrBranch: string = ""
 ) {
     try {
         // 1. Validate we're in a git repo
@@ -183,25 +181,7 @@ export async function openWorktreeHandler(
         // without herdr). Mirrors `wt new` so reopening keeps the sidebar in sync.
         await openInHerdr(targetPath);
 
-        // Open in the specified editor (or use configured default)
-        const configuredEditor = getDefaultEditor();
-        const editorCommand = options.editor || configuredEditor;
-
-        if (shouldSkipEditor(editorCommand)) {
-            console.log(chalk.gray(`Editor set to 'none', skipping editor open.`));
-            console.log(chalk.green(`Worktree path: ${targetPath}`));
-        } else {
-            console.log(chalk.blue(`Opening ${targetPath} in ${editorCommand}...`));
-
-            try {
-                const { command, args } = parseEditorCommand(editorCommand);
-                await execa(command, [...args, targetPath], { stdio: "inherit" });
-                console.log(chalk.green(`Successfully opened worktree in ${editorCommand}.`));
-            } catch (editorError) {
-                console.error(chalk.red(`Failed to open editor "${editorCommand}". Please ensure it's installed and in your PATH.`));
-                process.exit(1);
-            }
-        }
+        console.log(chalk.green(`Worktree path: ${targetPath}`));
     } catch (error) {
         if (error instanceof Error) {
             console.error(chalk.red("Failed to open worktree:"), error.message);

@@ -61,7 +61,6 @@ async function runCli(
             reject: false,
             env: {
                 ...process.env,
-                WT_EDITOR: 'none',
                 WT_DISABLE_HERDR: '1',
                 WT_CONFIG_DIR: configDir,
             },

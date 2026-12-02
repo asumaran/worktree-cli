@@ -28,10 +28,10 @@
 
 1. In a test repository, run:
    ```bash
-   wt new editor
+   wt new sibling
    ```
-2. Verify that a new sibling directory named `<currentDirectoryName>-editor` is created.
-3. Confirm that the worktree is added to the Git repository and that the Cursor editor opens the new directory.
+2. Verify that a new sibling directory named `<currentDirectoryName>-sibling` is created.
+3. Confirm that the worktree is added to the Git repository and that no editor is launched.
 
 ## Remove Worktree Force Flag Test
 

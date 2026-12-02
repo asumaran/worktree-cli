@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdir, rm, readFile } from 'node:fs/promises';
+import { mkdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execa } from 'execa';
@@ -72,11 +72,6 @@ describe('Config Management', () => {
                     WT_CONFIG_DIR: testConfigDir,
                     XDG_CONFIG_HOME: process.platform === 'win32' ? undefined : testConfigDir,
                     APPDATA: process.platform === 'win32' ? testConfigDir : undefined,
-                    // Editor resolution falls back to $VISUAL/$EDITOR, so drop
-                    // whatever the host machine has set to keep tests
-                    // deterministic (undefined entries are omitted from env).
-                    VISUAL: undefined,
-                    EDITOR: undefined,
                     // Force plain output: a host FORCE_COLOR makes chalk emit
                     // ANSI codes even when piped, which corrupts the config
                     // path parsed out of stdout below.
@@ -118,18 +113,6 @@ describe('Config Management', () => {
     }
 
     describe('wt config set', () => {
-        it('should set default editor', async () => {
-            const result = await runConfig(['set', 'editor', 'vscode']);
-
-            expect(result.exitCode).toBe(0);
-            expect(result.stdout).toContain('Default editor set to');
-            expect(result.stdout).toContain('vscode');
-
-            const config = await getConfigFileContent();
-            expect(config).toBeDefined();
-            expect(config.defaultEditor).toBe('vscode');
-        });
-
         it('should set git provider to gh', async () => {
             const result = await runConfig(['set', 'provider', 'gh']);
 
@@ -185,14 +168,6 @@ describe('Config Management', () => {
             expect(config.defaultWorktreePath).not.toContain('~');
         });
 
-        it('should fail when setting editor without value', async () => {
-            const result = await runConfig(['set', 'editor']);
-
-            expect(result.exitCode).toBe(1);
-            // Commander.js generates this error for missing required arguments
-            expect(result.stderr).toContain('missing required argument');
-        });
-
         it('should fail when setting provider without value', async () => {
             const result = await runConfig(['set', 'provider']);
 
@@ -219,68 +194,6 @@ describe('Config Management', () => {
     });
 
     describe('wt config get', () => {
-        it('should get default editor', async () => {
-            // First set a value
-            await runConfig(['set', 'editor', 'vim']);
-
-            // Then get it
-            const result = await runConfig(['get', 'editor']);
-
-            expect(result.exitCode).toBe(0);
-            expect(result.stdout).toContain('Default editor is currently set to');
-            expect(result.stdout).toContain('vim');
-        });
-
-        it('should get default editor when not explicitly set (uses fallback)', async () => {
-            const result = await runConfig(['get', 'editor']);
-
-            expect(result.exitCode).toBe(0);
-            expect(result.stdout).toContain('Default editor is currently set to');
-            // With no stored value and no $VISUAL/$EDITOR, resolution lands on
-            // the hardcoded fallback.
-            expect(result.stdout).toContain('cursor');
-        });
-
-        it('should fall back to $EDITOR when no editor is configured', async () => {
-            const result = await runConfig(['get', 'editor'], { EDITOR: 'zed' });
-
-            expect(result.exitCode).toBe(0);
-            expect(result.stdout).toContain('zed');
-        });
-
-        it('should prefer $VISUAL over $EDITOR', async () => {
-            const result = await runConfig(['get', 'editor'], { VISUAL: 'subl', EDITOR: 'vim' });
-
-            expect(result.exitCode).toBe(0);
-            expect(result.stdout).toContain('subl');
-        });
-
-        it('should strip wait flags from $VISUAL/$EDITOR values', async () => {
-            const result = await runConfig(['get', 'editor'], { EDITOR: 'zed --wait' });
-
-            expect(result.exitCode).toBe(0);
-            expect(result.stdout).toContain('zed');
-            expect(result.stdout).not.toContain('--wait');
-        });
-
-        it('should prefer the stored editor over $EDITOR', async () => {
-            await runConfig(['set', 'editor', 'webstorm']);
-
-            const result = await runConfig(['get', 'editor'], { EDITOR: 'zed' });
-
-            expect(result.exitCode).toBe(0);
-            expect(result.stdout).toContain('webstorm');
-        });
-
-        it('should prefer WT_EDITOR over the stored editor and $EDITOR', async () => {
-            await runConfig(['set', 'editor', 'webstorm']);
-
-            const result = await runConfig(['get', 'editor'], { WT_EDITOR: 'none', EDITOR: 'zed' });
-
-            expect(result.exitCode).toBe(0);
-            expect(result.stdout).toContain('none');
-        });
-
         it('should get git provider', async () => {
             // First set a value
             await runConfig(['set', 'provider', 'glab']);
@@ -356,20 +269,30 @@ describe('Config Management', () => {
             expect(result.exitCode).toBe(1);
             expect(result.stderr).toContain('unknown command');
         });
+    });
 
-        it('should clear editor and revert to $VISUAL/$EDITOR resolution', async () => {
-            await runConfig(['set', 'editor', 'webstorm']);
+    describe('removed editor setting', () => {
+        it.each(['set', 'get', 'clear'])('rejects `wt config %s editor`', async (action) => {
+            const args = action === 'set' ? ['set', 'editor', 'code'] : [action, 'editor'];
+            const result = await runConfig(args);
 
-            const result = await runConfig(['clear', 'editor']);
+            expect(result.exitCode).toBe(1);
+            expect(result.stderr).toContain('unknown command');
+        });
 
+        it('drops a defaultEditor left in the config file by an older version', async () => {
+            await writeFile(
+                join(testConfigDir, 'config.json'),
+                JSON.stringify({ defaultEditor: 'zed', gitProvider: 'glab' })
+            );
+
+            const result = await runConfig(['get', 'provider']);
             expect(result.exitCode).toBe(0);
-            expect(result.stdout).toContain('Default editor cleared');
+            expect(result.stdout).toContain('glab');
 
             const config = await getConfigFileContent();
             expect(config.defaultEditor).toBeUndefined();
-
-            const getResult = await runConfig(['get', 'editor'], { EDITOR: 'zed' });
-            expect(getResult.stdout).toContain('zed');
+            expect(config.gitProvider).toBe('glab');
         });
     });
 
@@ -387,35 +310,33 @@ describe('Config Management', () => {
     describe('Config persistence', () => {
         it('should persist multiple configuration values', async () => {
             // Set multiple values
-            await runConfig(['set', 'editor', 'emacs']);
             await runConfig(['set', 'provider', 'glab']);
             await runConfig(['set', 'worktreepath', '/custom/path']);
 
             // Verify all values are persisted
             const config = await getConfigFileContent();
             expect(config).toBeDefined();
-            expect(config.defaultEditor).toBe('emacs');
             expect(config.gitProvider).toBe('glab');
             expect(config.defaultWorktreePath).toBeDefined();
         });
 
         it('should update existing values', async () => {
             // Set initial value
-            await runConfig(['set', 'editor', 'vim']);
+            await runConfig(['set', 'provider', 'glab']);
 
             let config = await getConfigFileContent();
-            expect(config.defaultEditor).toBe('vim');
+            expect(config.gitProvider).toBe('glab');
 
             // Update it
-            await runConfig(['set', 'editor', 'nano']);
+            await runConfig(['set', 'provider', 'gh']);
 
             config = await getConfigFileContent();
-            expect(config.defaultEditor).toBe('nano');
+            expect(config.gitProvider).toBe('gh');
         });
 
         it('should maintain other values when clearing one value', async () => {
             // Set multiple values
-            await runConfig(['set', 'editor', 'code']);
+            await runConfig(['set', 'provider', 'glab']);
             await runConfig(['set', 'worktreepath', '/tmp/wt']);
 
             // Clear one value
@@ -423,7 +344,7 @@ describe('Config Management', () => {
 
             // Verify other values are maintained
             const config = await getConfigFileContent();
-            expect(config.defaultEditor).toBe('code');
+            expect(config.gitProvider).toBe('glab');
             expect(config.defaultWorktreePath).toBeUndefined();
         });
     });

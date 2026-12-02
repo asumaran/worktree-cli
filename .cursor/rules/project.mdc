@@ -9,7 +9,7 @@ alwaysApply: false
 ## Key Files
 
 - src/index.ts: Main entry point that sets up the CLI commands and orchestrates the command handlers.
-- src/commands/new.ts: Implements logic to create new Git worktrees, with options for branch creation, dependency installation, and opening in an editor.
+- src/commands/new.ts: Implements logic to create new Git worktrees, with options for branch creation, and dependency installation.
 - src/commands/list.ts: Provides functionality to list existing Git worktrees in the repository.
 - src/commands/remove.ts: Handles the removal of Git worktrees, including support for force deletion.
 - package.json: Project configuration file detailing dependencies, scripts, and publishing settings.
@@ -24,14 +24,10 @@ alwaysApply: false
    - List existing worktrees associated with the repository.
    - Remove worktrees, with support for a force flag to delete directories regardless of state.
 
-2. **Editor Integration**:
-   - Automatically opens the new worktree in a specified editor (default is Cursor).
-   - Allows customization of the editor command via CLI options.
-
-3. **Dependency Installation**:
+2. **Dependency Installation**:
    - Optionally install project dependencies using a specified package manager during worktree creation.
 
-4. **User-Friendly CLI**:
+3. **User-Friendly CLI**:
    - Intuitive command structure built using Commander.
    - Provides clear, colored console feedback for success and error messages.
 

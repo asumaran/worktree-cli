@@ -2,7 +2,6 @@ import { execa } from "execa";
 import chalk from "chalk";
 import { stat } from "node:fs/promises";
 import { resolve, join } from "node:path";
-import { getDefaultEditor, shouldSkipEditor, parseEditorCommand } from "../config.js";
 import {
     isWorktreeClean,
     isMainRepoBare,
@@ -18,7 +17,7 @@ import { onShutdown } from "../utils/shutdown.js";
 
 export async function extractWorktreeHandler(
     branchName?: string,
-    options: { path?: string; install?: string; editor?: string } = {}
+    options: { path?: string; install?: string } = {}
 ) {
     let stashHash: string | null = null;
     let unregisterShutdown: (() => void) | null = null;
@@ -156,24 +155,6 @@ export async function extractWorktreeHandler(
             console.error(chalk.red("Failed to extract worktree:"), error.message);
             await atomic.rollback();
             throw error;
-        }
-
-        // 10. Open in the specified editor (or use configured default)
-        const configuredEditor = getDefaultEditor();
-        const editorCommand = options.editor || configuredEditor;
-
-        if (shouldSkipEditor(editorCommand)) {
-            console.log(chalk.gray(`Editor set to 'none', skipping editor open.`));
-        } else {
-            console.log(chalk.blue(`Opening ${resolvedPath} in ${editorCommand}...`));
-
-            try {
-                const { command, args } = parseEditorCommand(editorCommand);
-                await execa(command, [...args, resolvedPath], { stdio: "inherit" });
-            } catch (editorError) {
-                console.error(chalk.red(`Failed to open editor "${editorCommand}". Please ensure it's installed and in your PATH.`));
-                console.warn(chalk.yellow(`Continuing without opening editor.`));
-            }
         }
 
         console.log(chalk.green(`\nWorktree extracted at ${resolvedPath}.`));

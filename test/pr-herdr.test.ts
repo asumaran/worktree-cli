@@ -8,7 +8,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
  *
  * The handler has a large collaborator surface, so we mock all of it and assert
  * the single behavior under test: that `openInHerdr` is invoked with the
- * resolved worktree path before the editor step.
+ * resolved worktree path.
  */
 
 vi.mock('execa', () => ({ execa: vi.fn() }));
@@ -17,8 +17,6 @@ vi.mock('node:fs/promises', () => ({
     stat: vi.fn(async () => { throw new Error('ENOENT'); }),
 }));
 vi.mock('../src/config.js', () => ({
-    getDefaultEditor: vi.fn(() => 'none'),
-    shouldSkipEditor: vi.fn((e: string) => e === 'none'),
     getGitProvider: vi.fn(() => 'gh'),
 }));
 vi.mock('../src/utils/git.js', () => ({
@@ -68,7 +66,7 @@ describe('prWorktreeHandler herdr integration', () => {
     });
 
     it('registers the new PR worktree in herdr (matching wt new / wt open)', async () => {
-        await prWorktreeHandler('123', { editor: 'none' });
+        await prWorktreeHandler('123', {});
 
         expect(openInHerdr).toHaveBeenCalledWith('/tmp/wt/repo/pr-branch');
     });

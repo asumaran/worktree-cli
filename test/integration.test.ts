@@ -59,18 +59,17 @@ async function createTestRepo(): Promise<TestContext> {
 /**
  * Run the CLI with the given arguments
  */
-async function runCli(args: string[], cwd: string, options: { stdin?: string } = {}): Promise<{ stdout: string; stderr: string; exitCode: number }> {
+async function runCli(args: string[], cwd: string, options: { stdin?: string; env?: Record<string, string> } = {}): Promise<{ stdout: string; stderr: string; exitCode: number }> {
     try {
         const result = await execa('node', [CLI_PATH, ...args], {
             cwd,
             reject: false,
             env: {
                 ...process.env,
-                // Disable editor opening in tests
-                WT_EDITOR: 'none',
                 // Never touch the real herdr from tests (wt new/setup would
                 // otherwise register temp test repos in the user's sidebar).
                 WT_DISABLE_HERDR: '1',
+                ...options.env,
             },
         });
         return {
@@ -126,7 +125,7 @@ describe('Path Resolution', () => {
         // The CLI should create worktree with sanitized name
         const worktreePath = join(ctx.testDir, 'worktree-test');
         const result = await runCli(
-            ['new', 'feature/test-branch', '--path', worktreePath, '--editor', 'none'],
+            ['new', 'feature/test-branch', '--path', worktreePath],
             ctx.repoDir
         );
 
@@ -171,7 +170,7 @@ describe('wt new', () => {
     it('should create a new worktree for a new branch', async () => {
         const worktreePath = join(ctx.testDir, 'new-feature');
         const result = await runCli(
-            ['new', 'feature/new-feature', '--path', worktreePath, '--editor', 'none'],
+            ['new', 'feature/new-feature', '--path', worktreePath],
             ctx.repoDir
         );
 
@@ -200,13 +199,13 @@ describe('wt new', () => {
 
         // Create first worktree
         await runCli(
-            ['new', 'feature/existing', '--path', worktreePath, '--editor', 'none'],
+            ['new', 'feature/existing', '--path', worktreePath],
             ctx.repoDir
         );
 
         // Try to create again with same path
         const result = await runCli(
-            ['new', 'feature/existing', '--path', worktreePath, '--editor', 'none'],
+            ['new', 'feature/existing', '--path', worktreePath],
             ctx.repoDir
         );
 
@@ -222,7 +221,7 @@ describe('wt new', () => {
 
         // First call actually creates the worktree.
         const created = await runCli(
-            ['new', 'feature/delegate', '--path', worktreePath, '--editor', 'none'],
+            ['new', 'feature/delegate', '--path', worktreePath],
             ctx.repoDir
         );
         expect(created.exitCode).toBe(0);
@@ -230,7 +229,7 @@ describe('wt new', () => {
 
         // Second call must take the `wt open` path instead of re-creating.
         const reopened = await runCli(
-            ['new', 'feature/delegate', '--path', worktreePath, '--editor', 'none'],
+            ['new', 'feature/delegate', '--path', worktreePath],
             ctx.repoDir
         );
 
@@ -261,7 +260,7 @@ describe('wt remove', () => {
 
         // Create worktree
         await runCli(
-            ['new', 'feature/to-remove', '--path', worktreePath, '--editor', 'none'],
+            ['new', 'feature/to-remove', '--path', worktreePath],
             ctx.repoDir
         );
 
@@ -286,7 +285,7 @@ describe('wt remove', () => {
         const worktreePath = join(ctx.testDir, 'custom-folder');
 
         await runCli(
-            ['new', 'feature/by-folder', '--path', worktreePath, '--editor', 'none'],
+            ['new', 'feature/by-folder', '--path', worktreePath],
             ctx.repoDir
         );
 
@@ -316,8 +315,8 @@ describe('wt remove', () => {
         const wtA = join(parentA, 'dup');
         const wtB = join(parentB, 'dup');
 
-        await runCli(['new', 'feature/dup-a', '--path', wtA, '--editor', 'none'], ctx.repoDir);
-        await runCli(['new', 'feature/dup-b', '--path', wtB, '--editor', 'none'], ctx.repoDir);
+        await runCli(['new', 'feature/dup-a', '--path', wtA], ctx.repoDir);
+        await runCli(['new', 'feature/dup-b', '--path', wtB], ctx.repoDir);
 
         const result = await runCli(['remove', 'dup', '--force'], ctx.repoDir);
 
@@ -386,7 +385,7 @@ describe('Atomic Operations', () => {
 
         // Create worktree with an install command that will fail
         const result = await runCli(
-            ['new', 'feature/rollback', '--path', worktreePath, '--editor', 'none', '--install', 'nonexistent-package-manager-xyz'],
+            ['new', 'feature/rollback', '--path', worktreePath, '--install', 'nonexistent-package-manager-xyz'],
             ctx.repoDir
         );
 
@@ -420,7 +419,7 @@ describe('Branch Name Validation', () => {
 
         for (const name of invalidNames) {
             const result = await runCli(
-                ['new', name, '--editor', 'none'],
+                ['new', name],
                 ctx.repoDir
             );
             expect(result.exitCode).toBe(1);
@@ -444,8 +443,8 @@ describe('WorktreeInfo Parsing', () => {
         const wt1 = join(ctx.testDir, 'wt1');
         const wt2 = join(ctx.testDir, 'wt2');
 
-        await runCli(['new', 'branch-1', '--path', wt1, '--editor', 'none'], ctx.repoDir);
-        await runCli(['new', 'branch-2', '--path', wt2, '--editor', 'none'], ctx.repoDir);
+        await runCli(['new', 'branch-1', '--path', wt1], ctx.repoDir);
+        await runCli(['new', 'branch-2', '--path', wt2], ctx.repoDir);
 
         // List should show all worktrees
         const result = await runCli(['list'], ctx.repoDir);
@@ -462,7 +461,7 @@ describe('WorktreeInfo Parsing', () => {
         const wtPath = join(ctx.testDir, 'locked-wt');
 
         // Create and lock a worktree
-        await runCli(['new', 'locked-branch', '--path', wtPath, '--editor', 'none'], ctx.repoDir);
+        await runCli(['new', 'locked-branch', '--path', wtPath], ctx.repoDir);
         await execa('git', ['worktree', 'lock', wtPath], { cwd: ctx.repoDir });
 
         // List should show locked status
@@ -488,19 +487,17 @@ describe('wt open resolution', () => {
 
     it('opens a worktree by branch name', async () => {
         const wtPath = join(ctx.testDir, 'by-branch');
-        await runCli(['new', 'feature/by-branch', '--path', wtPath, '--editor', 'none'], ctx.repoDir);
+        await runCli(['new', 'feature/by-branch', '--path', wtPath], ctx.repoDir);
 
         const result = await runCli(['open', 'feature/by-branch'], ctx.repoDir);
         expect(result.exitCode).toBe(0);
         expect(result.stdout).toContain('Opening worktree for branch "feature/by-branch"');
-        // WT_EDITOR=none (set by runCli) must actually suppress launching an
-        // editor; guards against the env override silently becoming a no-op.
-        expect(result.stdout).toContain('skipping editor open');
+        expect(result.stdout).toMatch(/Worktree path: .*by-branch/);
     });
 
     it('opens a worktree by its full path', async () => {
         const wtPath = join(ctx.testDir, 'by-path');
-        await runCli(['new', 'feature/by-path', '--path', wtPath, '--editor', 'none'], ctx.repoDir);
+        await runCli(['new', 'feature/by-path', '--path', wtPath], ctx.repoDir);
 
         const result = await runCli(['open', wtPath], ctx.repoDir);
         expect(result.exitCode).toBe(0);
@@ -514,7 +511,7 @@ describe('wt open resolution', () => {
         // reachable as a path relative to the command's cwd.
         const folderName = 'custom-folder-name';
         const wtPath = join(ctx.testDir, folderName);
-        await runCli(['new', 'feature/folder-name', '--path', wtPath, '--editor', 'none'], ctx.repoDir);
+        await runCli(['new', 'feature/folder-name', '--path', wtPath], ctx.repoDir);
 
         const result = await runCli(['open', folderName], ctx.repoDir);
         expect(result.exitCode).toBe(0);
@@ -525,7 +522,7 @@ describe('wt open resolution', () => {
         // A branch literally named "123" must win over PR resolution: local
         // lookups run first, so no network/CLI call is made.
         const wtPath = join(ctx.testDir, 'branch-123');
-        await runCli(['new', '123', '--path', wtPath, '--editor', 'none'], ctx.repoDir);
+        await runCli(['new', '123', '--path', wtPath], ctx.repoDir);
 
         const result = await runCli(['open', '123'], ctx.repoDir);
         expect(result.exitCode).toBe(0);
@@ -632,7 +629,7 @@ describe('setup scripts (worktrees.json)', () => {
     it('wt new runs the setup scripts on creation with --trust', async () => {
         const worktreePath = join(ctx.testDir, 'wt-a');
         const result = await runCli(
-            ['new', 'feature/setup-a', '-c', '--path', worktreePath, '--editor', 'none', '--trust'],
+            ['new', 'feature/setup-a', '-c', '--path', worktreePath, '--trust'],
             ctx.repoDir
         );
         expect(result.exitCode).toBe(0);
@@ -644,7 +641,7 @@ describe('setup scripts (worktrees.json)', () => {
     it('wt setup re-runs the scripts on an existing worktree', async () => {
         const worktreePath = join(ctx.testDir, 'wt-b');
         await runCli(
-            ['new', 'feature/setup-b', '-c', '--path', worktreePath, '--editor', 'none', '--trust'],
+            ['new', 'feature/setup-b', '-c', '--path', worktreePath, '--trust'],
             ctx.repoDir
         );
 
@@ -663,7 +660,7 @@ describe('setup scripts (worktrees.json)', () => {
     it('wt setup with no argument targets the current worktree', async () => {
         const worktreePath = join(ctx.testDir, 'wt-c');
         await runCli(
-            ['new', 'feature/setup-c', '-c', '--path', worktreePath, '--editor', 'none', '--trust'],
+            ['new', 'feature/setup-c', '-c', '--path', worktreePath, '--trust'],
             ctx.repoDir
         );
 
@@ -680,8 +677,8 @@ describe('setup scripts (worktrees.json)', () => {
     it('wt setup --all re-provisions every linked worktree', async () => {
         const pathA = join(ctx.testDir, 'wt-all-a');
         const pathB = join(ctx.testDir, 'wt-all-b');
-        await runCli(['new', 'feature/all-a', '-c', '--path', pathA, '--editor', 'none', '--trust'], ctx.repoDir);
-        await runCli(['new', 'feature/all-b', '-c', '--path', pathB, '--editor', 'none', '--trust'], ctx.repoDir);
+        await runCli(['new', 'feature/all-a', '-c', '--path', pathA, '--trust'], ctx.repoDir);
+        await runCli(['new', 'feature/all-b', '-c', '--path', pathB, '--trust'], ctx.repoDir);
 
         await writeFile(join(ctx.repoDir, 'marker.txt'), 'v3');
         const result = await runCli(['setup', '--all', '--trust'], ctx.repoDir);
@@ -707,5 +704,44 @@ describe('setup scripts (worktrees.json)', () => {
         const result = await runCli(['setup', '--trust'], ctx.repoDir);
         expect(result.exitCode).toBe(1);
         expect(result.stderr).toContain('main checkout');
+    });
+});
+
+describe('no editor is launched', () => {
+    let ctx: TestContext;
+
+    beforeEach(async () => {
+        ctx = await createTestRepo();
+    });
+
+    afterEach(async () => {
+        await ctx.cleanup();
+    });
+
+    it('never runs an editor, whatever $VISUAL, $EDITOR, WT_EDITOR or -e say', async () => {
+        // A fake editor that leaves a marker file when it is executed.
+        const marker = join(ctx.testDir, 'editor-was-launched');
+        const fakeEditor = join(ctx.testDir, 'fake-editor.sh');
+        await writeFile(fakeEditor, `#!/bin/sh\ntouch "${marker}"\n`, { mode: 0o755 });
+        const env = { VISUAL: fakeEditor, EDITOR: fakeEditor, WT_EDITOR: fakeEditor };
+
+        const wtPath = join(ctx.testDir, 'no-editor');
+        const created = await runCli(['new', 'feature/no-editor', '--path', wtPath], ctx.repoDir, { env });
+        expect(created.exitCode).toBe(0);
+
+        // `-e` is still accepted so older scripts keep working, but it is ignored.
+        const opened = await runCli(['open', 'feature/no-editor', '-e', fakeEditor], ctx.repoDir, { env });
+        expect(opened.exitCode).toBe(0);
+        expect(opened.stdout).toMatch(/Worktree path: .*no-editor/);
+
+        await execa('git', ['branch', 'feature/extract-me'], { cwd: ctx.repoDir });
+        const extracted = await runCli(
+            ['extract', 'feature/extract-me', '--path', join(ctx.testDir, 'no-editor-extract'), '-e', fakeEditor],
+            ctx.repoDir,
+            { env }
+        );
+        expect(extracted.exitCode).toBe(0);
+
+        await expect(stat(marker)).rejects.toThrow();
     });
 });
