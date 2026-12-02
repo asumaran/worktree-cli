@@ -4,7 +4,7 @@ import { stat } from "node:fs/promises";
 import { resolve } from "node:path";
 import { findWorktreeByBranch, findWorktreeByPath, findWorktreeByFolderName, localBranchExists, WorktreeInfo } from "../utils/git.js";
 import { selectWorktree } from "../utils/tui.js";
-import { openInHerdr } from "../utils/herdr.js";
+import { openInMultiplexer } from "../utils/multiplexer.js";
 import { parsePrReference, PrReference, resolveProvider, getBranchNameFromPR, assertUrlMatchesRepo } from "../utils/pr.js";
 
 /**
@@ -177,9 +177,9 @@ export async function openWorktreeHandler(
             console.log(chalk.yellow(`Warning: This worktree is marked as prunable${targetWorktree.pruneReason ? `: ${targetWorktree.pruneReason}` : ''}`));
         }
 
-        // Register/focus the worktree in herdr's sidebar (best-effort, no-op
-        // without herdr). Mirrors `wt new` so reopening keeps the sidebar in sync.
-        await openInHerdr(targetPath);
+        // Register/focus the worktree in the active multiplexer's sidebar (herdr or
+        // Rex; best-effort, no-op without either). Mirrors `wt new` so reopening keeps the sidebar in sync.
+        await openInMultiplexer(targetPath);
 
         console.log(chalk.green(`Worktree path: ${targetPath}`));
     } catch (error) {

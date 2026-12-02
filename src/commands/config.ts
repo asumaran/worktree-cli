@@ -1,5 +1,5 @@
 import chalk from 'chalk';
-import { getGitProvider, setGitProvider, getConfigPath, getDefaultWorktreePath, setDefaultWorktreePath, clearDefaultWorktreePath, isHerdrIntegrationEnabled, setHerdrIntegration } from '../config.js';
+import { getGitProvider, setGitProvider, getConfigPath, getDefaultWorktreePath, setDefaultWorktreePath, clearDefaultWorktreePath, isHerdrIntegrationEnabled, setHerdrIntegration, getMultiplexer, setMultiplexer, MULTIPLEXERS, type Multiplexer } from '../config.js';
 
 export async function configHandler(action: 'get' | 'set' | 'path' | 'clear', key?: string, value?: string) {
     try {
@@ -18,9 +18,11 @@ export async function configHandler(action: 'get' | 'set' | 'path' | 'clear', ke
                 } else if (key === 'herdr') {
                     const enabled = isHerdrIntegrationEnabled();
                     console.log(chalk.blue(`herdr integration is currently: ${chalk.bold(enabled ? 'on' : 'off')}`));
+                } else if (key === 'multiplexer') {
+                    console.log(chalk.blue(`Multiplexer is currently set to: ${chalk.bold(getMultiplexer())}`));
                 } else {
                     console.error(chalk.red(`Unknown configuration key to get: ${key}`));
-                    console.error(chalk.yellow(`Available keys: provider, worktreepath, herdr`));
+                    console.error(chalk.yellow(`Available keys: provider, worktreepath, herdr, multiplexer`));
                     process.exit(1);
                 }
                 break;
@@ -49,6 +51,18 @@ export async function configHandler(action: 'get' | 'set' | 'path' | 'clear', ke
                     const enabled = truthy.includes(normalized);
                     setHerdrIntegration(enabled);
                     console.log(chalk.green(`herdr integration set to: ${chalk.bold(enabled ? 'on' : 'off')}`));
+                } else if (key === 'multiplexer' && value) {
+                    const normalized = value.toLowerCase() as Multiplexer;
+                    if (!MULTIPLEXERS.includes(normalized)) {
+                        console.error(chalk.red(`Invalid multiplexer: ${value}`));
+                        console.error(chalk.yellow(`Valid values: ${MULTIPLEXERS.join(', ')}`));
+                        process.exit(1);
+                    }
+                    setMultiplexer(normalized);
+                    console.log(chalk.green(`Multiplexer set to: ${chalk.bold(normalized)}`));
+                } else if (key === 'multiplexer') {
+                    console.error(chalk.red(`You must provide a value (${MULTIPLEXERS.join(', ')}).`));
+                    process.exit(1);
                 } else if (key === 'provider') {
                     console.error(chalk.red(`You must provide a provider (gh or glab).`));
                     process.exit(1);
@@ -60,7 +74,7 @@ export async function configHandler(action: 'get' | 'set' | 'path' | 'clear', ke
                     process.exit(1);
                 } else {
                     console.error(chalk.red(`Unknown configuration key to set: ${key}`));
-                    console.error(chalk.yellow(`Available keys: provider, worktreepath, herdr`));
+                    console.error(chalk.yellow(`Available keys: provider, worktreepath, herdr, multiplexer`));
                     process.exit(1);
                 }
                 break;

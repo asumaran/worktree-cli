@@ -407,4 +407,34 @@ describe('Config Management', () => {
             expect(result.stderr).toContain('Valid values: on, off');
         });
     });
+
+    describe('multiplexer', () => {
+        it('should default to auto', async () => {
+            const result = await runConfig(['get', 'multiplexer']);
+
+            expect(result.exitCode).toBe(0);
+            expect(result.stdout).toContain('Multiplexer is currently set to');
+            expect(result.stdout).toContain('auto');
+        });
+
+        it('should persist the chosen multiplexer', async () => {
+            const setResult = await runConfig(['set', 'multiplexer', 'rex']);
+            expect(setResult.exitCode).toBe(0);
+            expect(setResult.stdout).toContain('Multiplexer set to');
+
+            const config = await getConfigFileContent();
+            expect(config.multiplexer).toBe('rex');
+
+            const getResult = await runConfig(['get', 'multiplexer']);
+            expect(getResult.stdout).toContain('rex');
+        });
+
+        it('should reject an unknown multiplexer', async () => {
+            const result = await runConfig(['set', 'multiplexer', 'tmux']);
+
+            expect(result.exitCode).toBe(1);
+            expect(result.stderr).toContain('Invalid multiplexer');
+            expect(result.stderr).toContain('auto, herdr, rex, none');
+        });
+    });
 });

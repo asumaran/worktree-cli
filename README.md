@@ -495,6 +495,43 @@ without changing the config by setting `WT_DISABLE_HERDR=1`:
 WT_DISABLE_HERDR=1 wt new feature/login
 ```
 
+### Rex Integration
+
+`wt` can register worktrees in [Rex](https://www.superlogical.com/rex) instead.
+Rex has no worktree concept, so `wt new`, `wt open` and `wt pr` build the same
+"repo with its worktrees underneath" view out of what Rex has:
+
+| Git | Rex |
+| --- | --- |
+| repository | one session, labelled after the repo, with a `main` tab on the main checkout |
+| worktree | one tab in that session, labelled after the worktree folder |
+
+Running the command again focuses the existing tab instead of opening another
+one. `wt` remembers which tab belongs to which worktree by its Rex ID in
+`~/.local/state/wt/rex.json` (or `$XDG_STATE_HOME/wt`), so renaming a tab or
+`cd`-ing elsewhere in it does not break the link, and a tab you closed is
+recreated the next time.
+
+Which integration runs is the `multiplexer` setting:
+
+```bash
+wt config set multiplexer auto    # default: Rex inside a Rex terminal, herdr anywhere else
+wt config set multiplexer rex     # always Rex
+wt config set multiplexer herdr   # always herdr
+wt config set multiplexer none    # neither
+wt config get multiplexer
+```
+
+`WT_MULTIPLEXER=<name>` overrides it for one invocation. `WT_DISABLE_HERDR=1`
+turns every integration off, Rex included, and wins over both.
+
+When the tab is in a different session from the one you are in, `wt` asks
+Rex.app to show it. The app only accepts that with **Remote Control** turned on
+(Settings, General); otherwise the tab is created and `wt` prints where it is.
+
+Like the herdr integration, this is best-effort and never blocks worktree
+creation.
+
 ### Setup Worktree Configuration
 
 You can define setup commands in one of two locations:

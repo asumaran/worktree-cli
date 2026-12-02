@@ -18,7 +18,7 @@ import { AtomicWorktreeOperation } from "../utils/atomic.js";
 import { handleDirtyState, selectPullRequest } from "../utils/tui.js";
 import { withSpinner } from "../utils/spinner.js";
 import { onShutdown } from "../utils/shutdown.js";
-import { openInHerdr } from "../utils/herdr.js";
+import { openInMultiplexer } from "../utils/multiplexer.js";
 import { GitProvider, getBranchNameFromPR, parsePrReference, assertUrlMatchesRepo } from "../utils/pr.js";
 
 /**
@@ -231,10 +231,10 @@ export async function prWorktreeHandler(
             }
         }
 
-        // 12. Register/focus the worktree in herdr's sidebar (best-effort,
-        // no-op without herdr). Mirrors `wt new`/`wt open` so the sidebar stays
+        // 12. Register/focus the worktree in the active multiplexer's sidebar
+        // (herdr or Rex; best-effort, no-op without either). Mirrors `wt new`/`wt open` so the sidebar stays
         // in sync and the worktree gains focus.
-        await openInHerdr(resolvedPath);
+        await openInMultiplexer(resolvedPath);
 
         console.log(chalk.green(`Worktree for ${requestType} #${prNumber} (${prBranchName}) ${worktreeCreated ? "created" : "found"} at ${resolvedPath}.`));
         if (worktreeCreated && options.install) {

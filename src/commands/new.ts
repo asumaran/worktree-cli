@@ -14,7 +14,7 @@ import { AtomicWorktreeOperation } from "../utils/atomic.js";
 import { handleDirtyState, confirm } from "../utils/tui.js";
 import { runSetupScriptsSecure } from "../utils/setup.js";
 import { onShutdown } from "../utils/shutdown.js";
-import { openInHerdr } from "../utils/herdr.js";
+import { openInMultiplexer } from "../utils/multiplexer.js";
 import { openWorktreeHandler } from "./open.js";
 
 export async function newWorktreeHandler(
@@ -149,9 +149,9 @@ export async function newWorktreeHandler(
             throw error;
         }
 
-        // 7. Register/focus the worktree in herdr's sidebar (best-effort,
-        // no-op without herdr).
-        await openInHerdr(resolvedPath);
+        // 7. Register/focus the worktree in the active multiplexer's sidebar
+        // (herdr or Rex; best-effort, no-op without either).
+        await openInMultiplexer(resolvedPath);
 
         console.log(chalk.green(`Worktree created at ${resolvedPath}.`));
         if (options.install) {

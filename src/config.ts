@@ -9,11 +9,17 @@ const packageJsonPath = path.resolve(__dirname, '../package.json');
 const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
 const packageName = packageJson.name;
 
+// Terminal multiplexers a worktree can be registered in. `auto` follows the
+// terminal `wt` runs in; `none` turns every integration off.
+export const MULTIPLEXERS = ['auto', 'herdr', 'rex', 'none'] as const;
+export type Multiplexer = (typeof MULTIPLEXERS)[number];
+
 // Define the structure of the configuration
 interface ConfigSchema {
     gitProvider: 'gh' | 'glab';
     defaultWorktreePath?: string;
     herdrIntegration: boolean;
+    multiplexer: Multiplexer;
 }
 
 // Initialize conf with a schema and project name
@@ -33,6 +39,12 @@ const schema = {
         // Default on: register newly created worktrees in herdr's sidebar when
         // the `herdr` CLI is available. No-op when herdr isn't installed.
         default: true,
+    },
+    multiplexer: {
+        type: 'string',
+        enum: ['auto', 'herdr', 'rex', 'none'],
+        // Default auto: Rex inside a Rex terminal, herdr everywhere else.
+        default: 'auto',
     },
 } as const;
 
@@ -105,4 +117,14 @@ export function isHerdrIntegrationEnabled(): boolean {
 // Function to enable or disable the herdr integration
 export function setHerdrIntegration(enabled: boolean): void {
     config.set('herdrIntegration', enabled);
+}
+
+// Function to get the multiplexer worktrees are registered in
+export function getMultiplexer(): Multiplexer {
+    return config.get('multiplexer');
+}
+
+// Function to set the multiplexer worktrees are registered in
+export function setMultiplexer(multiplexer: Multiplexer): void {
+    config.set('multiplexer', multiplexer);
 }

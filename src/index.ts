@@ -237,6 +237,15 @@ program
           .description("Enable or disable the herdr integration.")
           .action((state) => configHandler("set", "herdr", state))
       )
+      .addCommand(
+        new Command("multiplexer")
+          .argument(
+            "<name>",
+            "Where new worktrees get registered: auto, herdr, rex or none"
+          )
+          .description("Set the terminal multiplexer integration (auto follows the terminal wt runs in).")
+          .action((name) => configHandler("set", "multiplexer", name))
+      )
   )
   .addCommand(
     new Command("get")
@@ -255,6 +264,11 @@ program
         new Command("herdr")
           .description("Get whether the herdr integration is enabled.")
           .action(() => configHandler("get", "herdr"))
+      )
+      .addCommand(
+        new Command("multiplexer")
+          .description("Get the configured terminal multiplexer integration.")
+          .action(() => configHandler("get", "multiplexer"))
       )
   )
   .addCommand(

@@ -7,7 +7,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
  * did not gain focus.
  *
  * The handler has a large collaborator surface, so we mock all of it and assert
- * the single behavior under test: that `openInHerdr` is invoked with the
+ * the single behavior under test: that `openInMultiplexer` (which dispatches
+ * to herdr or Rex) is invoked with the
  * resolved worktree path.
  */
 
@@ -48,13 +49,13 @@ vi.mock('../src/utils/spinner.js', () => ({
     withSpinner: vi.fn(async (_msg: string, fn: () => any) => fn()),
 }));
 vi.mock('../src/utils/shutdown.js', () => ({ onShutdown: vi.fn(() => () => {}) }));
-vi.mock('../src/utils/herdr.js', () => ({ openInHerdr: vi.fn() }));
+vi.mock('../src/utils/multiplexer.js', () => ({ openInMultiplexer: vi.fn() }));
 
 import { execa } from 'execa';
-import { openInHerdr } from '../src/utils/herdr.js';
+import { openInMultiplexer } from '../src/utils/multiplexer.js';
 import { prWorktreeHandler } from '../src/commands/pr.js';
 
-describe('prWorktreeHandler herdr integration', () => {
+describe('prWorktreeHandler multiplexer integration', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         vi.mocked(execa).mockImplementation((cmd: any) => {
@@ -65,9 +66,9 @@ describe('prWorktreeHandler herdr integration', () => {
         });
     });
 
-    it('registers the new PR worktree in herdr (matching wt new / wt open)', async () => {
+    it('registers the new PR worktree in the multiplexer (matching wt new / wt open)', async () => {
         await prWorktreeHandler('123', {});
 
-        expect(openInHerdr).toHaveBeenCalledWith('/tmp/wt/repo/pr-branch');
+        expect(openInMultiplexer).toHaveBeenCalledWith('/tmp/wt/repo/pr-branch');
     });
 });
