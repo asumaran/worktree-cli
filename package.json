@@ -1,6 +1,6 @@
 {
   "name": "@asumaran/worktree",
-  "version": "1.6.0",
+  "version": "2.0.0",
   "packageManager": "pnpm@9.5.0",
   "description": "A CLI tool for managing Git worktrees.",
   "author": "Alfredo Sumaran <a.sumaran@gmail.com>",

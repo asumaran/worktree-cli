@@ -1,3 +1,9 @@
+## v2.0.0 (2026-12-02)
+
+* docs(open): mention Rex next to herdr in wt open (e74efa4)
+* feat(rex): register worktrees in Rex as one tab per worktree (e3efd2e)
+* feat(cli)!: stop opening an editor (465a690)
+
 ## v1.6.0 (2026-07-30)
 
 * feat(config): fall back to $VISUAL/$EDITOR and support editor commands with args (4c5913c)
