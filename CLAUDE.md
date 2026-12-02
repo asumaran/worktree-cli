@@ -23,10 +23,11 @@ registry); installed globally with `pnpm add -g <release-tarball-url>`.
 - `src/utils/*.ts` — shared helpers: `git.ts` (all git plumbing),
   `paths.ts` (worktree path/name resolution), `atomic.ts` (create-with-rollback),
   `pr.ts` (PR/MR reference parsing + repo-ownership validation, shared by
-  `open`/`pr`), `herdr.ts`, `tui.ts`, `workflow.ts`, `setup.ts`, `shutdown.ts`,
+  `open`/`pr`), `multiplexer.ts` (picks herdr or Rex), `herdr.ts`, `rex.ts`,
+  `tui.ts`, `workflow.ts`, `setup.ts`, `shutdown.ts`,
   `spinner.ts`.
 - `src/config.ts` — `conf`-backed settings (provider, worktreepath,
-  herdr).
+  herdr, multiplexer).
 - `build/` is **not committed**; it is produced by `tsc` locally and in CI.
 
 ## Commands
@@ -57,8 +58,9 @@ Run a single test file: `pnpm test -- path.test.ts`.
 - Dirty main-worktree handling uses stash-by-hash: `stashChanges` →
   `applyAndDropStash` (see `git.ts`/`workflow.ts`). It uses `git stash create`
   (a dangling commit), not the stash stack.
-- The herdr integration is **best-effort**: never let a herdr failure break a
-  command. `WT_DISABLE_HERDR=1` skips it for one invocation.
+- The herdr and Rex integrations are **best-effort**: never let either break a
+  command. `WT_DISABLE_HERDR=1` skips both for one invocation. Commands call
+  `openInMultiplexer`, never `openInHerdr`/`openInRex` directly.
 
 ## Path resolution (`src/utils/paths.ts`)
 

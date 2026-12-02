@@ -106,7 +106,9 @@ mv "$tmp" package.json
 
 git add package.json CHANGELOG.md
 git commit -m "chore(release): ${tag}"
-git tag "$tag"
+# Annotated, with an explicit message: with `tag.gpgsign` set, a bare `git tag`
+# needs a message and fails without a terminal ("no tag message?").
+git tag -m "$tag" "$tag"
 
 if $DO_PUSH; then
   git push origin HEAD
