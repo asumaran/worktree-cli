@@ -189,8 +189,8 @@ wt pr 123 --setup
 wt open [target]
 ```
 
-Resolves an **existing** worktree, focuses it in herdr when the integration is
-enabled, and prints its path. It never creates or fetches
+Resolves an **existing** worktree, focuses it in herdr or Rex when the
+integration is enabled, and prints its path. It never creates or fetches
 anything (use `wt new` or `wt pr` for that). The `target` is resolved, in order,
 as:
 
