@@ -1,3 +1,8 @@
+## v3.0.0 (2026-12-04)
+
+* feat(cli)!: remove the ignored -e, --editor option (f911405)
+* fix(release): tag with an explicit message so signed tags work (1c4449e)
+
 ## v2.0.0 (2026-12-02)
 
 * docs(open): mention Rex next to herdr in wt open (e74efa4)
