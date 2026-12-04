@@ -718,7 +718,7 @@ describe('no editor is launched', () => {
         await ctx.cleanup();
     });
 
-    it('never runs an editor, whatever $VISUAL, $EDITOR, WT_EDITOR or -e say', async () => {
+    it('never runs an editor, whatever $VISUAL, $EDITOR or WT_EDITOR say', async () => {
         // A fake editor that leaves a marker file when it is executed.
         const marker = join(ctx.testDir, 'editor-was-launched');
         const fakeEditor = join(ctx.testDir, 'fake-editor.sh');
@@ -729,19 +729,23 @@ describe('no editor is launched', () => {
         const created = await runCli(['new', 'feature/no-editor', '--path', wtPath], ctx.repoDir, { env });
         expect(created.exitCode).toBe(0);
 
-        // `-e` is still accepted so older scripts keep working, but it is ignored.
-        const opened = await runCli(['open', 'feature/no-editor', '-e', fakeEditor], ctx.repoDir, { env });
+        const opened = await runCli(['open', 'feature/no-editor'], ctx.repoDir, { env });
         expect(opened.exitCode).toBe(0);
         expect(opened.stdout).toMatch(/Worktree path: .*no-editor/);
 
         await execa('git', ['branch', 'feature/extract-me'], { cwd: ctx.repoDir });
         const extracted = await runCli(
-            ['extract', 'feature/extract-me', '--path', join(ctx.testDir, 'no-editor-extract'), '-e', fakeEditor],
+            ['extract', 'feature/extract-me', '--path', join(ctx.testDir, 'no-editor-extract')],
             ctx.repoDir,
             { env }
         );
         expect(extracted.exitCode).toBe(0);
 
         await expect(stat(marker)).rejects.toThrow();
+
+        // The flag is gone, not silently accepted.
+        const rejected = await runCli(['new', 'feature/flag', '--path', join(ctx.testDir, 'flag'), '-e', 'none'], ctx.repoDir, { env });
+        expect(rejected.exitCode).toBe(1);
+        expect(rejected.stderr).toContain("unknown option '-e'");
     });
 });

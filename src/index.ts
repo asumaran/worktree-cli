@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { Command, Option } from "commander";
+import { Command } from "commander";
 import chalk from "chalk";
 import fs from "fs";
 import path from "path";
@@ -28,11 +28,6 @@ const packageJson = JSON.parse(
 
 const program = new Command();
 
-// wt no longer opens an editor. The flag is still accepted and ignored so
-// scripts written for older versions (`wt new <branch> -e none`) keep working.
-const ignoredEditorOption = () =>
-  new Option("-e, --editor <editor>").hideHelp();
-
 program
   .name("wt")
   .description("Manage git worktrees.")
@@ -51,7 +46,6 @@ program
     "-i, --install <packageManager>",
     "Package manager to use for installing dependencies (npm, pnpm, bun, etc.)"
   )
-  .addOption(ignoredEditorOption())
   .option(
     "-t, --trust",
     "Trust and run setup commands without confirmation (for CI environments)",
@@ -134,7 +128,6 @@ program
     "-i, --install <packageManager>",
     "Package manager to use for installing dependencies (npm, pnpm, bun, etc.)"
   )
-  .addOption(ignoredEditorOption())
   .option(
     "-s, --setup",
     "Run setup scripts from worktrees.json or .cursor/worktrees.json"
@@ -154,7 +147,6 @@ program
     "[target]",
     "Worktree to open: a path, branch name, worktree folder name, PR/MR number (#123 or 123), or a PR/MR URL"
   )
-  .addOption(ignoredEditorOption())
   .description("Resolve an existing worktree, focus it in herdr, and print its path.")
   .action(openWorktreeHandler);
 
@@ -186,7 +178,6 @@ program
     "-i, --install <packageManager>",
     "Package manager to use for installing dependencies (npm, pnpm, bun, etc.)"
   )
-  .addOption(ignoredEditorOption())
   .description(
     "Extract an existing branch as a new worktree. If no branch is specified, extracts the current branch."
   )
